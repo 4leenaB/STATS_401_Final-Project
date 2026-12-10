@@ -1,0 +1,285 @@
+---
+title: 'Stats 401: Project Checkpoint #1'
+author: "Aleena Bacorro"
+date: "`r Sys.Date()`"
+geometry: margin=0.5in
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 3
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+## Load Packages
+
+Be sure to load in any external packages before jumping into the assignment. 
+
+```{r load_packages}
+library(ggplot2)
+library(tidyverse)
+```
+
+
+\newpage
+
+
+## Read and Preview Data (1 point)
+
+After moving your data set into your project workspace, read in your data.
+
+```{r read_data}
+fifa <- read.csv("fifa_cleaned.csv")
+```
+
+Use the `head()` function to provide your reader with a preview of your data set. Do not print your entire data set. Doing so will result in a loss of points. 
+
+```{r preview_data}
+fifa <- fifa |>
+  filter(league == "English Premier League") |>
+  mutate(
+    english = if_else(nationality == "England", TRUE, FALSE)
+  )
+head(fifa)
+```
+
+
+\newpage
+
+
+## Variables (1 point)
+
+Fill in the following information with the variables from your project proposal. 
+
+- **Quantitative Response:** Player Value, aka value_eur
+
+- **Quantitative Predictor #1:** Age, aka age
+
+- **Quantitative Predictor #2:** Pace, aka pace
+
+- **Quantitative Predictor #3:** Dribbling, aka dribbling
+
+- **Categorical Predictor:** Nationality (English vs. Not English), aka english 
+
+For this assignment, only analyze the variables listed above. If you are unhappy with these variables, you may explore additional predictors in the next checkpoint (and beyond). 
+
+
+\newpage
+
+
+## Numerical Summaries (2 points)
+
+
+### Quantitative Response
+
+First, use the `summary()` function to output the six-number summary for your response variable. 
+
+```{r summary_response}
+summary(fifa$value_eur)
+```
+
+Then, use the `sd()` function to compute the sample standard deviation for your response variable. (This is the variability you are attempting to explain!)
+
+```{r standard_deviation_response}
+sd(fifa$value_eur)
+```
+
+
+### Quantitative Predictors
+
+Using the `summary()` function, compute the six-number summary for each of your three quantitative predictors. 
+
+```{r summary_quantitative_predictor1}
+summary(fifa$age)
+```
+
+```{r summary_quantitative_predictor2}
+summary(fifa$pace)
+```
+
+```{r summary_quantitative_predictor3}
+summary(fifa$dribbling)
+```
+
+
+### Categorical Predictor
+
+Using the `table()` function, create a table for the number of observations that fall into each group of your categorical predictor. 
+
+```{r table_categorical_predictor}
+table(fifa$english)
+```
+
+
+\newpage
+
+
+## Histograms (4 points)
+
+Using `ggplot()`, create a histogram for each of your four quantitative variables (one for the response and one for each quantitative predictor). Be sure your plots include an informative title and informative axis labels. Additionally, be sure to use an appropriate number of bins for your histograms.
+
+Note: these histograms should be clean and informative - something that would be found in a professional report. 
+
+```{r histogram_response}
+ggplot(fifa, aes(x = value_eur)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Player Values",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Value (Euros)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r histogram_age}
+ggplot(fifa, aes(x = age)) +
+  geom_histogram(binwidth = 1, boundary = 0.5, color = "white") +
+  labs(
+    title = "Distribution of Premier League Player Ages",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Age (Years)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r histogram_pace}
+ggplot(fifa, aes(x = pace)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Pace Scores",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Pace Score",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r histogram_quantitative_predictor3}
+ggplot(fifa, aes(x = dribbling)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Dribbling Scores",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Dribbling Score",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+In 2 - 4 sentences, reflect on the four distributions. Comment on the shapes of the distributions and comment on any noteworthy skew. 
+
+**Answer:** Player value is strongly right-skewed, with a mean of approximately €26.6 million exceeding the median of €15.5 million and a few players having very high values. Ages are concentrated in the mid-to-late twenties, with relatively few players at the youngest and oldest ages. Pace and dribbling scores are left-skewed, with most players having relatively high scores and longer tails toward lower scores. 
+
+
+
+\newpage
+
+## Scatterplot Matrix (4 points)
+
+Create a scatterplot matrix of your four quantitative variables (the response and the three quantitative predictors). Do not create individual scatterplots. Doing so will result in a loss of points.
+
+```{r scatterplot_matrix}
+plot(~ value_eur + age + pace + dribbling, data = fifa)
+```
+
+***
+
+### Relationships with the Response
+
+In 1 - 2 sentences, reflect on the observed relationships between the response and your three quantitative predictors (i.e., Y vs X1, Y vs X2, and Y vs X3). For each relationship, comment on the general form (linear or non-linear), the subjective strength (weak, moderate, strong), and the direction (positive, negative, or no correlation). 
+
+**Relationship between value_eur and age:** weak, linear, no visible direction, so no correlation. 
+
+**Relationship between value_eur and pace:** positive, moderate, and linear. 
+
+**Relationship between value_eur and dribbling:** positive, strong (relative to other two predictors), and linear. 
+
+***
+
+### Relationships between Predictors
+
+In 1 - 2 sentences, reflect on the observed relationships between the pairs of predictors (i.e., X1 vs X2, X1 vs X3, and X2 vs X3). Comment on any strong relationships that exist. 
+
+**Answer:** Age and pace show a moderate negative, roughly linear relationship, while pace and dribbling show a strong positive, roughly linear relationship. Age and dribbling show little clear association. 
+
+
+\newpage
+
+
+## Initial Model (7 points)
+
+Create and store a linear model that predicts the response using all four predictor variables (the three quantitative predictors *and* the categorical predictor. Do *not* include any transformations. Pass your stored model through the `summary()` function.
+
+```{r intitial_model_summary}
+lm_fifa <- lm(value_eur ~ age + pace + dribbling + english, data = fifa)
+summary(lm_fifa)
+#trying to calculate RMSE here
+sqrt(mean(residuals(lm_fifa)^2))
+```
+
+Report the value of RMSE and R^2. 
+
+**RMSE:** 23480114
+
+**R^2:** 0.2739
+
+
+Assess the required regression assumptions by analyzing the diagnostic plots. 
+
+```{r residuals_plot}
+plot(lm_fifa, which = 1, id.n = 0, add.smooth = FALSE)
+```
+
+In 1 - 3 sentences, describe what is observed in the plot *and* assess whether the assumptions of linearity and constant variance are reasonable.  
+
+**Answer:** The residual spread generally increases at higher fitted values, with several large positive residuals, making the constant variance assumption unreasonable. There is also a visible pattern in the residuals rather than random scatter around zero, raising concerns about linearity. 
+
+
+```{r qq_plot}
+plot(lm_fifa, which = 2, id.n = 0)
+```
+
+In 1 - 3 sentences, describe what is observed in the plot *and* assess whether the assumption of normality is reasonable.  
+
+**Answer:** The Q–Q plot departs substantially from the reference line, especially in the upper tail, indicating strongly right-skewed residuals. Therefore, the normality assumption is not reasonable.
+
+
+\newpage
+
+
+## Conclusions (1 point)
+
+In 2 - 5 sentences, reflect on your analysis above. Reemphasize any key findings from your data exploration and initial model. Some questions to consider...
+
+- Are there any strong predictors? Are there any weak predictors that you might remove?
+- Does your initial model meet the required regression assumptions? Are there any variables that might need to be transformed?
+- How strong is your initial model?
+
+**Answer:** Dribbling appears to be the most promising predictor of player value and is the only predictor with a p-value below 0.05 in the initial multiple regression model. Age, pace, and English nationality have weaker evidence of an association after accounting for the other predictors, so I would consider whether they should remain in a future model. The initial model explains 27.39% of the variation in player value, indicating a limited fit with substantial variation left unexplained. The diagnostic plots raise concerns about linearity, constant variance, and normality, so the usual regression inference should be interpreted cautiously. In future analysis, I would explore a log transformation of player value and possible nonlinear relationships to address these problems.
+
+
+\newpage
+
+
+## Submission Instructions
+
+Carefully follow the instructions below to properly submit your completed work.
+
+1. At the top of the document, change the `author` field to your name (in quotes!). Do not change any of the other fields (title, date, output) at the top of the document. If you have multiple names, please include all of the names in one set of quotes (e.g., "John Smith and Jane Doe"). 
+
+2. When you have finished, click the Knit button to compile your work. 
+
+3. Head to Gradescope and navigate to the corresponding assignment. 
+
+4. Click "Submit PDF" and upload your saved *ProjectCheckpoint1.pdf* file. 
+
+5. Assign pages to the various questions and click "Submit" in the bottom right corner. Failure to correctly assign pages for all questions will result in a deduction. 
+
+6. If you are working in a group, only one team member should generate a submission in Gradescope - but they must tag all group members to the submission.  
+
+

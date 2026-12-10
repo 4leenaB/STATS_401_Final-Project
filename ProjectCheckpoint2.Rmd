@@ -1,0 +1,406 @@
+---
+title: 'Stats 401: Project Checkpoint #2'
+author: "Aleena Bacorro"
+date: "`r Sys.Date()`"
+geometry: margin=0.5in
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 3
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+\newpage
+
+## Important Disclaimer
+
+Every data set (and linear model) is different! Based on your data and the variables you chose to analyze for Project Checkpoint #1, it is possible that you will not need to complete some components of this assignment. For example, not all variables need log transformations – so you may not need to complete the section on exploring log transformations. Complete this assignment with respect to your data and model! 
+
+
+***
+
+
+## Load Packages
+
+Be sure to load in any external packages before jumping into the assignment. 
+
+```{r load_packages, warning = FALSE, message = FALSE}
+library(ggplot2)
+library(car)
+library(tidyverse)
+```
+
+
+***
+
+
+## Read and Preview Data (0 points)
+
+Add code to read in your data.
+
+```{r read_data}
+fifa <- read.csv("fifa_cleaned.csv")
+
+```
+
+Use the `head()` function to provide your reader with a preview of your data. 
+
+```{r preview_data}
+fifa <- fifa |>
+  filter(league == "English Premier League") |>
+  mutate(
+    english = if_else(nationality == "England", TRUE, FALSE)
+  )
+head(fifa)
+```
+
+
+
+\newpage
+
+
+
+## Exploring Log Transformations (5 points)
+
+During the first project checkpoint, did your initial model reasonably meet the assumptions of linearity, constant variance, and normality?
+
+**Answer:** No. 
+
+
+If you answered "Yes", you may leave this section blank and move on to the next section (Exploring Multicollinearity). If you answered "No", complete this section of the assignment - some of your variables might benefit from a log transformation! 
+
+
+***
+
+
+### Histograms 
+
+For variables that you think might benefit from a log transformation, use the code chunks below to create histograms of the transformed variables. Note: you may not use all of the code chunks. Blank code chunks will not show up in your knitted PDF. 
+
+```{r}
+ggplot(fifa, aes(x = log(value_eur))) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Log Premier League Player Values",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Natural Log of Player Value (Euros)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+Reflect on your histograms. Do any of the variables seem to benefit from applying a log transformation?
+
+**Answer:** Yes. Player value was strongly right-skewed in Checkpoint 1. Applying the natural-log transformation makes its distribution substantially more symmetric.
+
+
+***
+
+
+### Scatterplot Matrix
+
+Create an updated scatterplot matrix with all four quantitative variables (the response variable and your three quantitative predictors). Include potential log transformations, where necessary. 
+
+```{r}
+plot(~ log(value_eur) + age + pace + dribbling, data = fifa)
+```
+
+Reflect on your scatterplot matrix. Have any of the relationships improved after applying log transformations?
+
+**Answer:** The relationship between log(player value) and dribbling appears more nearly linear than the relationship on the original value scale. Pace has a weaker positive relationship with log(player value), while age shows a weak negative relationship. Relationships among the predictors are unchanged because only the response was transformed.
+
+
+***
+
+
+### Updated Model and Diagnostics
+
+Create and store an updated linear model that includes any potential log transformations. Pass your model through the `summary()` function.  
+
+```{r}
+lm_fifalt <- lm(log(value_eur) ~ age + pace + dribbling + english, data = fifa)
+summary(lm_fifalt)
+```
+
+Create *both* diagnostic plots for your updated linear model.
+
+```{r}
+plot(lm_fifalt, which = 1, id.n = 0, add.smooth = FALSE)
+```
+
+```{r}
+plot(lm_fifalt, which = 2, id.n = 0)
+```
+
+Reflect on your diagnostic plots. Have any of the assumptions improved? Are the assumptions reasonably met?
+
+**Answer:** Yes. The QQ Plot is closer to the reference line and I would say that the residuals plot shows no observable changes in variance or any patterns in shape/direction. Therefore, I would say that the assumptions of linearity, constant variance, and normality are reasonably met. 
+
+
+
+\newpage
+
+
+
+## Exploring Multicollinearity (2 points)
+
+Compute the variance inflation factors for the *quantitative* predictors in your linear model. If you decided that log transformations improved your model, be sure to include them here (and in all subsequent models).
+
+```{r}
+vif(lm_fifalt)
+```
+
+Are there any concerns of multicollinearity? If so, which variables appear to be the offending predictors?
+
+**Answer:** No serious multicollinearity is indicated. All reported VIFs are approximately 2 or lower, well below commonly used concern thresholds such as 5.
+
+
+
+\newpage
+
+
+
+## Removing Predictors (2 points)
+
+Are there any predictors (quantitative or categorical) that you wish to remove? If so, briefly explain why. 
+
+**Answer:** I am removing pace from the model because its coefficient is not statistically significant in the log-response model (p = 0.4007), suggesting little evidence of an additional association with player value after accounting for age, dribbling, and English nationality. Although pace is associated with dribbling, the VIFs do not indicate serious multicollinearity.
+
+
+If you answered "No", you may leave this section blank and move on to the next section (Exploring New Predictors). If you answered "Yes", complete this section of the assignment! 
+
+
+***
+
+
+Create and store an updated linear model that removes unwanted predictors. Pass your model through the `summary()` function.  
+
+```{r}
+lm_fifalt2 <- lm(log(value_eur) ~ age + dribbling + english, data = fifa)
+summary(lm_fifalt2)
+```
+
+Reflect on your summary results. Do you believe it was beneficial to remove these variables? Briefly explain your answer.
+
+**Answer:** Removing pace appears reasonable because adjusted R-squared increases slightly from 0.3569 to 0.3578, while the dribbling standard error decreases from approximately 0.0090 to 0.0068. The improvement in fit is very small, but the simpler model retains nearly the same explanatory power.
+
+
+\newpage
+
+
+
+## Exploring New Predictors (6 points)
+
+Identify the variable names of at least two *new* quantitative predictors that you wish to explore.
+
+**New Predictor #1:** movement_reactions
+
+**New Predictor #2:** power_stamina
+
+
+***
+
+
+### Histograms
+
+Create histograms for your new predictors. If necessary, use the additional code chunks to explore log transformations for these new predictors. 
+
+```{r}
+ggplot(fifa, aes(x = movement_reactions)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Reaction Scores",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Reaction Score",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+ggplot(fifa, aes(x = power_stamina)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Stamina Scores",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Stamina Score",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+
+***
+
+
+### Scatterplot Matrix
+
+Create an updated scatterplot matrix with all of your quantitative variables (the response variable and all quantitative predictors that weren't removed in the previous section). Include potential log transformations, where necessary. 
+
+```{r}
+plot(~ log(value_eur) + age + dribbling + movement_reactions + power_stamina, data = fifa)
+```
+
+Reflect on your scatterplot matrix. Do the new predictors have strong relationships with the response? Do they have strong relationships with any of the predictors?
+
+**Answer:** Yes. Reactions seems to have a very strong relationship with log(value_eur), while stamina has a moderate one. 
+
+
+***
+
+
+### Variance Inflation Factors
+
+Compute the variance inflation factors for all of the *quantitative* predictors in your linear model. Include potential log transformations, where necessary.
+
+```{r}
+vif(lm_fifanew)
+```
+
+Are there any concerns of multicollinearity? If so, which variables appear to be the offending predictors?
+
+**Answer:** None. 
+
+
+***
+
+
+### Updated Model and Diagnostics
+
+Create and store an updated linear model that includes your new predictors and any potential log transformations. Pass your model through the `summary()` function.  
+
+```{r}
+lm_fifanew <- lm(log(value_eur) ~ age + dribbling + movement_reactions + power_stamina + english, data = fifa)
+summary(lm_fifanew)
+```
+
+Create *both* diagnostic plots for your updated linear model.
+
+```{r}
+plot(lm_fifanew, which = 1, id.n = 0, add.smooth = FALSE)
+```
+
+```{r}
+plot(lm_fifanew, which = 2, id.n = 0)
+```
+
+Reflect on your diagnostic plots. Are the assumptions reasonably met?
+
+**Answer:** The residuals are generally scattered around zero without a pronounced overall curve or clear funnel, although the spread appears smaller at the highest fitted values. The Q–Q plot follows the reference line closely through most of the distribution, with some deviations in the tails. Overall, the assumptions appear approximately reasonable, with minor remaining concerns. 
+
+
+
+\newpage
+
+
+
+## Exploring an Interaction (5 points)
+
+Identify the names of one *quantitative* predictor and one *categorical* predictor you wish to explore an interaction between. Note: if you removed your categorical predictor (or wish to choose a new one), now is a great time to do so!
+
+**Quantitative Predictor:** age
+
+**Categorical Predictor:** english
+
+
+***
+
+
+### Scatterplot
+
+Create a scatterplot that visualizes the interaction. Include potential log transformations, where necessary. Your scatterplot should use color to help visualize the relationship - and must include the estimated lines for each group of your categorical variables.  
+
+```{r}
+ggplot(
+  fifa,
+  aes(
+    x = age,
+    y = log(value_eur),
+    color = english,
+    shape = english,
+    linetype = english
+  )
+) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(
+    title = "Log Player Value versus Age by English Nationality",
+    x = "Player Age (Years)",
+    y = "Natural Log of Player Value (Euros)",
+    color = "English Nationality",
+    shape = "English Nationality",
+    linetype = "English Nationality"
+  ) +
+  theme_minimal() + 
+  
+  scale_color_manual(values = c("violetred","palevioletred2"))
+```
+
+Reflect on your scatterplot. Does the relationship between your response and the quantitative predictor appear to differ by the groups of your categorical predictor? 
+
+**Answer:** The fitted lines have similar negative slopes and are approximately parallel, so the relationship between age and log(player value) does not appear to differ substantially between English and non-English players.
+
+
+***
+
+
+### Updated Summary Results
+
+Create and store an updated linear model that includes all of the predictors from your model in the previous section (Exploring New Predictors) *and* includes an interaction between the two variables identified in this section. Include any potential log transformations. Pass your model through the `summary()` function.  
+
+```{r}
+lm_fifanew2 <- lm(log(value_eur) ~ age * english + dribbling + movement_reactions + power_stamina, data = fifa)
+summary(lm_fifanew2)
+```
+
+Reflect on your summary results. Does the interaction appear to be statistically significant? Does the interaction appear to benefit the model? Briefly explain your answer.
+
+**Answer:** The interaction between age and English nationality is not statistically significant (p = 0.5175), so there is insufficient evidence that the age slope differs between English and non-English players after accounting for the other predictors. Adding the interaction decreases adjusted R-squared from 0.7786 to 0.7779 and slightly increases the residual standard error from 0.4904 to 0.4911. Therefore, the interaction does not appear to benefit the model, and I would prefer the simpler additive model.
+
+
+
+\newpage
+
+
+
+## Submission Instructions
+
+Carefully follow the instructions below to properly submit your completed work.
+
+1. At the top of the document, change the `author` field to your name (in quotes!). Do not change any of the other fields (title, date, output) at the top of the document. If you have multiple names, please include all of the names in one set of quotes (e.g., "John Smith and Jane Doe"). 
+
+2. When you have finished, click the Knit button to compile your work. 
+
+3. Head to Gradescope and navigate to the corresponding assignment. 
+
+4. Click "Submit PDF" and upload your saved *ProjectCheckpoint2.pdf* file. 
+
+5. Assign pages to the various questions and click "Submit" in the bottom right corner. Failure to correctly assign pages for all questions will result in a deduction. 
+
+6. If you are working in a group, only one team member should generate a submission in Gradescope - but they must tag all group members to the submission.  
+
+

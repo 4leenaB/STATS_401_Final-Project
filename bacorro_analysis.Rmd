@@ -1,0 +1,245 @@
+---
+title: "Predicting Premier League Player Market Value"
+author: "Aleena Bacorro"
+date: "`r Sys.Date()`"
+geometry: margin=1in
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 3
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  fig.width = 6,
+  fig.height = 4.5,
+  out.width = "100%",
+  fig.align = "center")
+```
+
+
+```{r load_packages, warning = FALSE, message = FALSE}
+library(ggplot2)
+library(tidyverse)
+library(car)
+```
+
+
+```{r read_data}
+fifa <- read.csv("fifa_cleaned.csv")
+```
+
+```{r data_manipulation}
+fifa <- fifa |>
+  filter(league == "English Premier League") |>
+  mutate(
+    english = if_else(nationality == "England", TRUE, FALSE)
+  )
+```
+
+\newpage
+
+## Figure 1: Distribution of Player Market Value
+
+```{r histogram_pv}
+ggplot(fifa, aes(x = value_eur)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Player Values",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Value (Euros)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+
+summary(fifa$value_eur)
+sd(fifa$value_eur)
+```
+
+
+\newpage
+
+## Figure 2: Scatterplot Matrix (Initial Model Variables)
+
+```{r initial_matrix}
+plot(~ value_eur + age + pace + dribbling, data = fifa)
+```
+
+
+\newpage
+
+## Figure 3: Initial Model Results
+
+```{r initial_results}
+lm_fifa <- lm(value_eur ~ age + pace + dribbling + english, data = fifa)
+summary(lm_fifa)
+plot(lm_fifa, which = 1, id.n = 0, add.smooth = FALSE)
+plot(lm_fifa, which = 2, id.n = 0)
+vif(lm_fifa)
+```
+
+
+\newpage
+
+## Figure 4: Transforming Player Market Value
+
+```{r applying_log_transform}
+ggplot(fifa, aes(x = value_eur)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Player Values",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Value (Euros)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+
+ggplot(fifa, aes(x = log(value_eur))) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Log Premier League Player Values",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Natural Log of Player Value (Euros)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+
+\newpage
+
+## Figure 5: Scatterplot Matrix (with Log Transformation)
+
+```{r lt_matrix}
+plot(~ log(value_eur) + age + pace + dribbling, data = fifa)
+```
+
+
+\newpage
+
+## Figure 6: Log-Transformed Model Results and Diagnostics
+
+```{r lt_diagnostics}
+lm_fifalt <- lm(log(value_eur) ~ age + pace + dribbling + english, data = fifa)
+summary(lm_fifalt)
+plot(lm_fifalt, which = 1, id.n = 0, add.smooth = FALSE)
+plot(lm_fifalt, which = 2, id.n = 0)
+vif(lm_fifalt)
+```
+
+
+\newpage
+
+## Figure 7: Model Results After Removing Pace
+
+```{r pace_removed}
+lm_fifalt2 <- lm(log(value_eur) ~ age + dribbling + english, data = fifa)
+summary(lm_fifalt2)
+```
+
+
+\newpage
+
+## Figure 8: Distributions of New Predictors
+
+```{r added_new_predictors}
+ggplot(fifa, aes(x = movement_reactions)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Reaction Scores",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Reaction Score",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+
+ggplot(fifa, aes(x = power_stamina)) +
+  geom_histogram(bins = 20, color = "white") +
+  labs(
+    title = "Distribution of Premier League Stamina Scores",
+    subtitle = paste(nrow(fifa), "players in the dataset"),
+    x = "Player Stamina Score",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+
+\newpage
+
+## Figure 9: Interaction between Age and English Nationality
+
+```{r interactions_scatterplot}
+ggplot(fifa, aes(x = age, y = log(value_eur), color = english, shape = english, linetype = english)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  labs(
+    title = "Log Player Value versus Age by English Nationality",
+    x = "Player Age (Years)",
+    y = "Natural Log of Player Value (Euros)",
+    color = "English Nationality",
+    shape = "English Nationality",
+    linetype = "English Nationality"
+  ) +
+  theme_minimal() + 
+  
+  scale_color_manual(values = c("violetred","palevioletred2"))
+
+lm_fifanew2 <- lm(log(value_eur) ~ age * english + dribbling + movement_reactions + power_stamina, data = fifa)
+summary(lm_fifanew2)
+```
+
+
+\newpage
+
+## Figure 10: Scatterplot Matrix (Final Model Variables)
+
+```{r final_variables_matrix}
+plot(~ log(value_eur) + age + dribbling + movement_reactions + power_stamina, data = fifa)
+```
+
+
+\newpage
+
+## Figure 11: Final Model Results
+
+```{r final_model_results}
+lm_fifanew <- lm(log(value_eur) ~ age + dribbling + movement_reactions + power_stamina + english, data = fifa)
+summary(lm_fifanew)
+plot(lm_fifanew, which = 1, id.n = 0, add.smooth = FALSE, sub.caption = "")
+plot(lm_fifanew, which = 2, id.n = 0, sub.caption = "")
+vif(lm_fifanew)
+```
+
+
+\newpage
+
+## Figure 12: Assessing the Age and English Nationality Interaction
+
+```{r assess_interaction}
+anova(lm_fifanew, lm_fifanew2)
+```
+
+
+\newpage
+
+## Figure 13: Assessing Reduced Models
+
+```{r assess_reduced_models}
+lm_without_stamina <- update(
+  lm_fifanew,
+  . ~ . - power_stamina
+)
+
+lm_without_english <- update(
+  lm_fifanew,
+  . ~ . - english
+)
+
+anova(lm_without_stamina, lm_fifanew)
+summary(lm_without_stamina)
+
+anova(lm_without_english, lm_fifanew)
+summary(lm_without_english)
+```
