@@ -54,7 +54,6 @@ ggplot(fifa, aes(x = value_eur)) +
   theme_minimal()
 
 summary(fifa$value_eur)
-sd(fifa$value_eur)
 ```
 
 
@@ -85,16 +84,6 @@ vif(lm_fifa)
 ## Figure 4: Transforming Player Market Value
 
 ```{r applying_log_transform}
-ggplot(fifa, aes(x = value_eur)) +
-  geom_histogram(bins = 20, color = "white") +
-  labs(
-    title = "Distribution of Premier League Player Values",
-    subtitle = paste(nrow(fifa), "players in the dataset"),
-    x = "Player Value (Euros)",
-    y = "Frequency"
-  ) +
-  theme_minimal()
-
 ggplot(fifa, aes(x = log(value_eur))) +
   geom_histogram(bins = 20, color = "white") +
   labs(
